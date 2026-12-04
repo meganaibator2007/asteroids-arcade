@@ -71,7 +71,7 @@ class Sprites:
     def __init__(self) -> None:
         """Загрузить фоны, заставку и все тайловые листы."""
         self.background = load_image("background.png")
-        self.dust = load_image("dust.png")
+        self.dust = SpriteSheet("dust_rocks.png", config.DUST_FRAMES)
         self.splash = load_image("splash.png")
         self.life = load_image("life.png")
         self.ship = SpriteSheet("ship.png", config.SHIP_FRAMES)

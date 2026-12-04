@@ -16,32 +16,46 @@ class Hud:
     """Счёт слева вверху, жизни справа вверху, надпись «Пауза».
 
     Видна всегда — и во время игры, и на заставке после конца игры,
-    как требует задание.
+    как требует задание. Надписи создаются один раз, а каждый кадр
+    у них только меняется текст, и то лишь когда он изменился.
     """
 
     def __init__(self, canvas: tk.Canvas, life_image: tk.PhotoImage) -> None:
-        """Запомнить холст и значок жизни."""
+        """Создать надписи и значок жизни."""
         self.canvas = canvas
-        self.life_image = life_image
+        right = config.WIDTH - 20
+        self.score = canvas.create_text(
+            20, 18, anchor="nw", font=FONT, fill=config.TEXT_COLOR,
+            tags=HUD)
+        self.best = canvas.create_text(
+            20, 48, anchor="nw", font=SMALL_FONT,
+            fill=config.MUTED_TEXT_COLOR, tags=HUD)
+        self.lives = canvas.create_text(
+            right, 18, anchor="ne", font=FONT, fill=config.TEXT_COLOR,
+            tags=HUD)
+        self.icon = canvas.create_image(0, 31, image=life_image, tags=HUD)
+        self.pause = canvas.create_text(
+            config.WIDTH / 2, config.HEIGHT / 2, font=FONT,
+            fill=config.TEXT_COLOR, tags=HUD)
+        self.texts: dict[int, str] = {}
+
+    def _set(self, item: int, text: str) -> bool:
+        """Поменять текст надписи, если он другой. True — если поменяли."""
+        if self.texts.get(item) == text:
+            return False
+        self.canvas.itemconfigure(item, text=text)
+        self.texts[item] = text
+        return True
 
     def draw(self, game: Game) -> None:
-        """Перерисовать панель по текущему состоянию игры."""
-        canvas = self.canvas
-        canvas.delete(HUD)
-        canvas.create_text(20, 18, text=f"Очки: {game.score}",
-                           anchor="nw", font=FONT, fill=config.TEXT_COLOR,
-                           tags=HUD)
-        canvas.create_text(20, 48, text=f"Рекорд: {game.best}",
-                           anchor="nw", font=SMALL_FONT,
-                           fill=config.MUTED_TEXT_COLOR, tags=HUD)
-        right = game.width - 20
-        lives = canvas.create_text(right, 18, text=f"Жизни: {game.lives}",
-                                   anchor="ne", font=FONT,
-                                   fill=config.TEXT_COLOR, tags=HUD)
-        # Значок корабля ставим слева от надписи: bbox — её границы.
-        left = canvas.bbox(lives)[0]
-        canvas.create_image(left - 18, 31, image=self.life_image, tags=HUD)
-        if game.state == PAUSED:
-            canvas.create_text(game.width / 2, game.height / 2,
-                               text="Пауза — Esc, чтобы продолжить",
-                               font=FONT, fill=config.TEXT_COLOR, tags=HUD)
+        """Обновить панель по текущему состоянию игры."""
+        self._set(self.score, f"Очки: {game.score}")
+        self._set(self.best, f"Рекорд: {game.best}")
+        if self._set(self.lives, f"Жизни: {game.lives}"):
+            # Значок корабля ставим слева от надписи: bbox — её границы.
+            left = self.canvas.bbox(self.lives)[0]
+            self.canvas.coords(self.icon, left - 18, 31)
+        paused = "Пауза — Esc, чтобы продолжить" \
+            if game.state == PAUSED else ""
+        self._set(self.pause, paused)
+        self.canvas.tag_raise(HUD)

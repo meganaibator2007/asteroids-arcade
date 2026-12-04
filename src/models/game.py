@@ -95,6 +95,10 @@ class Game:
         elif self.state == PAUSED:
             self.state = PLAYING
 
+    def dust_span(self) -> float:
+        """Длина ленты фонового слоя: ширина поля и запас слева и справа."""
+        return self.width + 2 * config.DUST_MARGIN
+
     # ------------------------------------------------------------------
     # Один шаг игры
     # ------------------------------------------------------------------
@@ -103,8 +107,9 @@ class Game:
         if self.state == PAUSED:
             return
         # Полупрозрачный фон едет влево всегда, даже на заставке.
+        # Сдвиг берём по модулю ширины ленты (поле + запас с двух сторон).
         self.dust_offset = (self.dust_offset
-                            + config.DUST_SPEED * dt) % self.width
+                            + config.DUST_SPEED * dt) % self.dust_span()
         for boom in self.explosions:
             boom.update(dt)
         self.explosions = [e for e in self.explosions if e.alive]
